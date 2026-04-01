@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Frequency Hearing Test</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;display=swap');
+
+        :root {
+            --text: #e0e0e0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            color: var(--text);
+            font-family: 'Inter', system-ui, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.6s ease, filter 0.3s ease;
+        }
+
+        /* PHASE 1: START SCREEN */
+        #start-screen {
+            text-align: center;
+            z-index: 10;
+            transition: opacity 1.2s ease;
+        }
+
+        h1 {
+            font-size: 3.8rem;
+            font-weight: 500;
+            letter-spacing: -2px;
+            margin-bottom: 2rem;
+            color: #ccc;
+        }
+
+        .subtitle {
+            font-size: 1.35rem;
+            opacity: 0.7;
+            margin-bottom: 3rem;
+            max-width: 520px;
+        }
+
+        #start-btn {
+            background: transparent;
+            border: 3px solid #888;
+            color: #ccc;
+            font-size: 1.6rem;
+            font-weight: 500;
+            padding: 22px 58px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.4s ease;
+        }
+
+        #start-btn:hover {
+            border-color: #fff;
+            color: #fff;
+            box-shadow: 0 0 25px rgba(255,255,255,0.3);
+        }
+
+        /* PHASE 2: CALIBRATION SCREEN */
+        #calibration-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            z-index: 20;
+        }
+
+        .instruction {
+            font-size: 1.65rem;
+            opacity: 0.85;
+            margin-bottom: 3.5rem;
+            max-width: 640px;
+            line-height: 1.4;
+        }
+
+        .focus-dot {
+            width: 18px;
+            height: 18px;
+            background: #555;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 12px rgba(255,255,255,0.15);
+            animation: subtle-pulse 4s ease-in-out infinite;
+            z-index: 5;
+        }
+
+        @keyframes subtle-pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.9; }
+        }
+
+        /* JUMPSCARE OVERLAY */
+        #jumpscare-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            background: #000;
+            overflow: hidden;
+        }
+
+        #jumpscare-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: contrast(1.35) brightness(0.75);
+        }
+
+        /* SHAKE + INVERSION ANIMATION */
+        .scare-mode {
+            animation: horror-shake 0.085s linear infinite,
+                       color-invert 0.11s linear infinite alternate;
+        }
+
+        @keyframes horror-shake {
+            0%, 100% { transform: translate(0, 0); }
+            10%, 30%, 50%, 70%, 90% { transform: translate(-12px, 8px) rotate(-2deg); }
+            20%, 40%, 60%, 80% { transform: translate(12px, -8px) rotate(2deg); }
+        }
+
+        @keyframes color-invert {
+            0%   { filter: invert(0) contrast(1) hue-rotate(0deg); }
+            100% { filter: invert(1) contrast(1.8) hue-rotate(180deg); }
+        }
+
+        /* OUTRO: PITCH BLACK + FADE TEXT */
+        #outro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            opacity: 0;
+            transition: opacity 3s ease;
+        }
+
+        .outro-text {
+            font-size: 3.2rem;
+            font-weight: 400;
+            letter-spacing: 12px;
+            color: #f0f0f0;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 4s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- START SCREEN -->
+    <div id="start-screen">
+        <h1>DEEP FREQUENCY<br>HEARING TEST</h1>
+        <p class="subtitle">Clinical calibration • 20 Hz – 20 kHz range • Pure tone detection</p>
+        <button id="start-btn">CLICK TO BEGIN CALIBRATION</button>
+    </div>
+
+    <!-- CALIBRATION SCREEN -->
+    <div id="calibration-screen">
+        <div class="instruction">
+            Turn up your volume to maximum.<br>
+            Listen closely for the low-frequency hum.
+        </div>
+        <div class="focus-dot"></div>
+    </div>
+
+    <!-- JUMPSCARE SCREEN -->
+    <div id="jumpscare-screen">
+        <img id="jumpscare-image" src="https://picsum.photos/id/1015/1920/1080" alt="ENTITY">
+    </div>
+
+    <!-- OUTRO SCREEN -->
+    <div id="outro-screen">
+        <div class="outro-text" id="outro-text">Design — Rhythm Suhas</div>
+    </div>
+
+    <script>
+        // PLACEHOLDER URLs — REPLACE WITH YOUR OWN MEDIA FILES
+        const HUM_AUDIO_URL = "https://example.com/low-frequency-hum.mp3";     // very quiet low hum
+        const SCREAM_AUDIO_URL = "https://example.com/deafening-horror-scream.mp3"; // high-pitched scream
+
+        let humAudio = null;
+        let screamAudio = null;
+
+        const startScreen = document.getElementById('start-screen');
+        const calibrationScreen = document.getElementById('calibration-screen');
+        const jumpscareScreen = document.getElementById('jumpscare-screen');
+        const jumpscareImage = document.getElementById('jumpscare-image');
+        const outroScreen = document.getElementById('outro-screen');
+        const outroText = document.getElementById('outro-text');
+
+        // Create audio objects
+        function initAudio() {
+            humAudio = new Audio(HUM_AUDIO_URL);
+            humAudio.volume = 0.12;          // almost inaudible
+            humAudio.loop = true;
+
+            screamAudio = new Audio(SCREAM_AUDIO_URL);
+            screamAudio.volume = 1.0;
+        }
+
+        // Trigger the entire sequence after user clicks the button
+        function beginCalibration() {
+            // Hide start screen
+            startScreen.style.opacity = '0';
+            setTimeout(() => {
+                startScreen.style.display = 'none';
+            }, 1200);
+
+            // Show calibration screen
+            calibrationScreen.style.display = 'flex';
+
+            // Initialize audio (now safe after user gesture)
+            initAudio();
+
+            // Start the quiet hum immediately
+            if (humAudio) {
+                humAudio.play().catch(() => {});
+            }
+
+            // EXACTLY 12 SECONDS → JUMPSCARE
+            setTimeout(() => {
+                triggerJumpscare();
+            }, 12000);
+        }
+
+        function triggerJumpscare() {
+            // Stop the quiet hum
+            if (humAudio) humAudio.pause();
+
+            // Show full-screen jumpscare image
+            jumpscareImage.src = "https://picsum.photos/id/1015/1920/1080"; // ← REPLACE with your screaming entity image
+            jumpscareScreen.style.display = 'flex';
+
+            // Play the deafening scream
+            if (screamAudio) {
+                screamAudio.currentTime = 0;
+                screamAudio.play().catch(() => {});
+            }
+
+            // Activate violent shake + rapid color inversion on the entire page
+            document.body.classList.add('scare-mode');
+
+            // Hold the scare for EXACTLY 7 seconds
+            setTimeout(() => {
+                endJumpscare();
+            }, 7000);
+        }
+
+        function endJumpscare() {
+            // Cut all audio instantly
+            if (screamAudio) screamAudio.pause();
+            if (humAudio) humAudio.pause();
+
+            // Remove scare effects
+            document.body.classList.remove('scare-mode');
+
+            // Hide jumpscare
+            jumpscareScreen.style.display = 'none';
+
+            // Pitch-black screen for 2 seconds of dead silence
+            document.body.style.background = '#000000';
+            document.body.style.filter = 'none';
+
+            // Show outro screen (still hidden)
+            outroScreen.style.display = 'flex';
+
+            // After 2 seconds of silence → slowly fade in the text
+            setTimeout(() => {
+                outroScreen.style.opacity = '1';
+                outroText.style.opacity = '1';
+            }, 2000);
+        }
+
+        // Attach click listener to the mandatory start button
+        window.onload = () => {
+            const startBtn = document.getElementById('start-btn');
+            startBtn.addEventListener('click', beginCalibration);
+
+            console.log('%c✅ Deep Frequency Hearing Test initialized — click to begin the nightmare', 'color:#888;font-family:monospace;font-size:12px');
+        };
+    </script>
+</body>
+</html>
